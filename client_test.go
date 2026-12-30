@@ -228,3 +228,27 @@ func TestSendSpeech(t *testing.T) {
 		t.Fatal("provider key in diagnostics")
 	}
 }
+
+func TestNamedDelivery(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/route-names", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"items":["ops"]}`) })
+	mux.HandleFunc("POST /v1/routes/ops/send", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Idempotency-Key") == "" {
+			t.Error("missing key")
+		}
+		fmt.Fprint(w, `{"message_id":"ok"}`)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client, err := New(Config{ServerURL: server.URL, APIKey: "fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := client.RouteNames(t.Context(), PageOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.SendToRoute(t.Context(), names.Items[0], Publish{}, SendOptions{IdempotencyKey: "send-1"}); err != nil {
+		t.Fatal(err)
+	}
+}

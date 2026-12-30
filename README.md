@@ -7,7 +7,7 @@ Official Go client for the [Anser](https://github.com/ca-x/anser) v1 notificatio
 Requires Go 1.24 or newer and a running Anser server.
 
 ```sh
-go get github.com/lib-x/anser-sdk-go@v0.2.0
+go get github.com/lib-x/anser-sdk-go@v0.3.0
 ```
 
 ## Authenticate
@@ -77,3 +77,12 @@ Use `SendSpeech` with a global administrator credential and an OpenAI-compatible
 Pass a `context.Context` to cancel or bound requests. For caller-managed send retries, reuse `SendOptions.IdempotencyKey`; the SDK does not schedule retries. Use `errors.As` with `*anser.APIError` to inspect HTTP status, API code, and Retry-After. Server idempotency defaults to a 24-hour window per key.
 
 [Anser documentation](https://ca-x.github.io/anser/?lang=en#sdk) · [简体中文使用说明](https://ca-x.github.io/anser/?lang=zh-CN#sdk)
+
+## Named routes (Anser 0.15+)
+
+List route names with a global send credential. Use a named route instead of explicit channels or a topic. A missing route or unsupported server returns an error, never a default delivery.
+
+```go
+client.RouteNames(ctx, anser.PageOptions{})
+client.SendToRoute(ctx, "ops", input, anser.SendOptions{})
+```

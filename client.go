@@ -111,6 +111,20 @@ func (c *Client) Send(ctx context.Context, input Publish, options SendOptions) (
 	return c.deliver(ctx, "/send", input, options)
 }
 
+// RouteNames lists named direct delivery policies on Anser 0.15 and later.
+func (c *Client) RouteNames(ctx context.Context, options PageOptions) (Page[string], error) {
+	return request[Page[string]](ctx, c, http.MethodGet, pagePath("/route-names", options), nil, "")
+}
+
+// SendToRoute uses a named policy without falling back to default delivery.
+func (c *Client) SendToRoute(ctx context.Context, name string, input Publish, options SendOptions) (Receipt, error) {
+	path, err := resource("/routes/", name)
+	if err != nil {
+		return Receipt{}, err
+	}
+	return c.deliver(ctx, path+"/send", input, options)
+}
+
 func (c *Client) Publish(ctx context.Context, topic string, input Publish, options SendOptions) (Receipt, error) {
 	path, err := resource("/topics/", topic)
 	if err != nil {
